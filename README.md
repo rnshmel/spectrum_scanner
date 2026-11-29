@@ -1,22 +1,21 @@
 # SDR Survey and Analysis Suite
 
-*Version 1.1.1*
+*Version 2.0.0*
 
 A graphical Software Defined Radio (SDR) survey tool designed for long-duration RF monitoring and post-scan analysis.
 
-Built with **Python 3**, **PyQt5**, **NumPy**, and **SciPy/Scikit-learn**, this suite separates hardware acquisition from post-processing to improve stability during long sweeps.
+Built with **Python 3**, **PyQt6**, **NumPy**, and **SciPy**, this suite separates hardware acquisition from post-processing to improve stability during long sweeps.
 
 ## Architecture Overview
 
 The suite is divided into two applications:
 
 1. **Spectrum Scanner (`spectrum_scanner.py`)**: An acquisition-focused UI that wraps SDR libraries within a QThread orchestrator. It parses data streams directly into NumPy arrays and is robust enough for long-running scans.
-2. **Scan Viewer (`scan_viewer.py`)**: A PyQtGraph-based analysis environment for post-processing large `.dat` files with tunable DSP filters, peak extraction, density-based emitter clustering (WIP), and spectrograms.
+2. **Scan Viewer (`scan_viewer.py`)**: A PyQtGraph-based analysis environment for post-processing large `.dat` files with tunable DSP filters, peak extraction, and spectrograms.
 
 TODO:
 * Add support for RTL-SDR
 * Add support for B-series USRPs
-* Better clustering analysis.
 
 ## Key Features
 
@@ -28,41 +27,44 @@ TODO:
 ### Analysis (Viewer)
 * **DSP Pipeline**: Apply Moving Average or Gaussian smoothing, and calculate sliding-median noise floors across the FFT bin array.
 * **Automated Peak Extraction**: Leverages SciPy's `find_peaks` to isolate signals based on Prominence, Separation (Distance), and Width thresholds.
-* **Emitter Classification (DBSCAN)**: Applies Density-Based Spatial Clustering (from Scikit-learn) to map Center Frequency against Bandwidth across multiple scans, categorizing peaks by cross-file persistence. *Still a WIP.*
-* **Headless Bulk Ingest**: Batch process raw scan files using active DSP parameters, extracting structured emitter data directly to CSV without GUI rendering overhead.
+* **Headless Bulk Ingest**: Batch process raw scan files using active DSP parameters, extracting structured peak data directly to CSV without GUI rendering overhead.
 * **Temporal Spectrogram**: Render sequential subscan directories into a waterfall plot for long time-domain observation.
 
 ## Installation
 
-**1. Install System Dependencies (SDR Drivers)**
-Ensure you have the HackRF host tools installed on your OS:
+**1. Install System Dependencies (SDR Drivers and Qt6 Runtime)**
+Ensure you have the HackRF host tools (and on Debian/Ubuntu/Xubuntu, `python3-venv` plus Qt6 XCB/OpenGL runtime libraries) installed:
 ```bash
 # Ubuntu/Debian
 sudo apt-get update
 sudo apt-get install hackrf
 ```
+*`./setup.sh` checks for Python 3.10+, required Linux Qt6 libraries, and optional SDR tools (printing the exact `apt install` command if anything is missing).*
 
 **2. Setup Python Environment**
 ```bash
 git clone https://github.com/rnshmel/spectrum_scanner/
 cd spectrum_scanner
 
-# The run script handles virtual environments and dependencies automatically
-chmod +x run.sh
+# Create .venv and install Python dependencies
+./setup.sh
 ```
+Common `setup.sh` options:
+- `-c`, `--clean`: Remove existing `.venv` and perform a clean install.
+- `-h`, `--help`: Show usage and available options.
 
 ## Usage
 
-The repository uses a unified launch script that manages the `PYTHONPATH` and virtual environments.
+The repository separates environment provisioning (`setup.sh`) from execution (`run.sh`), which activates `.venv` and sets `PYTHONPATH` automatically (the `.py` extension is optional; pass `-v` for debug logging).
 
 **Launch the Acquisition Scanner:**
 ```bash
-./run.sh spectrum_scanner.py
+./run.sh spectrum_scanner
 ```
 
 **Launch the Analysis Viewer:**
 ```bash
-./run.sh scan_viewer.py
+./run.sh scan_viewer
 ```
 
 ## Extensibility

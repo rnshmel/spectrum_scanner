@@ -1,7 +1,7 @@
 import sys
 import logging
 import argparse
-from PyQt5.QtWidgets import QApplication
+from PyQt6.QtWidgets import QApplication
 from scanner.scanner_window import ScannerWindow
 
 def setup_logging(log_level):
@@ -27,7 +27,7 @@ def main():
     window = ScannerWindow()
     window.show()
     
-    sys.exit(app.exec_())
+    sys.exit(app.exec())
 
 if __name__ == "__main__":
     main()
