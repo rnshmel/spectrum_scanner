@@ -1,6 +1,6 @@
 import sys
 import logging
-from PyQt5.QtWidgets import QApplication
+from PyQt6.QtWidgets import QApplication
 import pyqtgraph as pg
 from viewer.viewer_window import ViewerWindow
 
@@ -22,7 +22,7 @@ def main():
     window = ViewerWindow()
     window.show()
     
-    sys.exit(app.exec_())
+    sys.exit(app.exec())
 
 if __name__ == "__main__":
     main()

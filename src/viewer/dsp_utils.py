@@ -1,7 +1,6 @@
 import numpy as np
 from numpy.lib.stride_tricks import sliding_window_view
 from scipy.signal import find_peaks
-from sklearn.cluster import DBSCAN
 from scipy.ndimage import median_filter, uniform_filter1d
 
 # Reusable DSP filtering operations for spectrum arrays.
@@ -25,7 +24,11 @@ class SpectrumFilters:
 
     @staticmethod
     def apply_sliding_median(data: np.ndarray, window_len: int, overlap_percent: float = 0.90) -> np.ndarray:
-        if window_len < 3: 
+        if len(data) == 0:
+            return data
+
+        window_len = min(window_len, len(data))
+        if window_len < 3:
             return data
             
         # Standard scipy median_filter scales poorly with large windows.
@@ -50,54 +53,25 @@ class SpectrumFilters:
         peaks, properties = find_peaks(data, height=height_thresh, prominence=prominence, distance=distance, width=width)
         return peaks, properties
 
-    # Clusters detected peaks into logical signals using DBSCAN.
-    # Note: converts widths to MHz to establish a 1:1 physical spatial weighting with freq.
-    @staticmethod
-    def cluster_peaks(freqs: list, widths: list, powers: list, prominences: list, sources: list = None, eps: float = 0.5, min_samples: int = 1):
 
-        if len(freqs) == 0:
-            return []
+def downsample_peak(x_arr: np.ndarray, y_arr: np.ndarray, max_points: int):
+    """Vectorized min/max bucket peak downsampling returning (out_x, out_y, ds, stx, n)."""
+    total = len(y_arr)
+    if total == 0 or total <= max_points:
+        return x_arr, y_arr, 1, 0, total
 
-        # This normalizes the euclidean distance to MHz
-        # eps = 'freq' radius in MHz (default = 0.1 = 100 kHz)
-        widths_mhz = np.array(widths) / 1000.0
+    num_buckets = max(1, int(max_points) // 2)
+    ds = max(1, total // num_buckets)
+    if ds <= 1:
+        return x_arr, y_arr, 1, 0, total
 
-        # X = Frequency in MHz, Y = Width in MHz
-        X_scaled = np.column_stack((freqs, widths_mhz))
+    n = total // ds
+    stx = ds // 2
+    x_centers = x_arr[stx : n * ds : ds]
+    out_x = np.repeat(x_centers, 2)
 
-        db = DBSCAN(eps=eps, min_samples=min_samples).fit(X_scaled)
-        labels = db.labels_
-
-        # Aggregate the clusters
-        clusters = []
-        unique_labels = set(labels)
-        
-        for label in unique_labels:
-            mask = (labels == label)
-            cluster_freqs = np.array(freqs)[mask]
-            cluster_widths = np.array(widths)[mask]
-            cluster_powers = np.array(powers)[mask]
-            
-            is_noise = (label == -1)
-            
-            # Cross-file math
-            unique_src_count = 1
-            if sources is not None:
-                cluster_sources = np.array(sources)[mask]
-                unique_src_count = len(set(cluster_sources))
-            
-            clusters.append({
-                'cluster_id': "Noise" if is_noise else f"Sig-{label+1}",
-                'is_noise': is_noise,
-                'avg_freq': np.mean(cluster_freqs),
-                'avg_width': np.mean(cluster_widths),
-                'peak_power': np.max(cluster_powers),
-                'hit_count': len(cluster_freqs),
-                'unique_sources': unique_src_count,
-                'raw_freqs': cluster_freqs,
-                'raw_widths': cluster_widths
-            })
-
-        # Sort clusters by freq
-        clusters.sort(key=lambda x: x['avg_freq'])
-        return clusters
+    y_reshaped = y_arr[:n * ds].reshape((n, ds))
+    out_y = np.empty(n * 2, dtype=y_arr.dtype)
+    out_y[0::2] = y_reshaped.max(axis=1)
+    out_y[1::2] = y_reshaped.min(axis=1)
+    return out_x, out_y, ds, stx, n
