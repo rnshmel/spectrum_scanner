@@ -11,6 +11,18 @@ import numpy as np
 
 MAX_PAYLOAD_BYTES = 16_000_000
 
+# messages I want to display
+_BENIGN_STDERR_PREFIXES = (
+    "call hackrf_",
+    "Sweeping from ",
+    "Stop with Ctrl-C",
+    "Total sweeps:",
+    "Caught signal ",
+    "hackrf_close() done",
+    "hackrf_exit() done",
+    "fclose() done",
+)
+
 
 class HackRFBackend(RadioBackend):
     def __init__(self):
@@ -294,13 +306,16 @@ class HackRFBackend(RadioBackend):
         if not stream:
             return
 
+        # way over-logging, this will stop the logs every single sweep
         try:
             for raw_line in iter(stream.readline, b''):
                 line = raw_line.decode('utf-8', errors='ignore').strip()
                 if not line:
                     continue
-                if self._stop_event.is_set():
-                    self.logger.debug(f"hackrf_sweep stderr: {line}")
+                if "total sweeps completed" in line:
+                    continue
+                if self._stop_event.is_set() or line.startswith(_BENIGN_STDERR_PREFIXES):
+                    self.logger.debug(f"hackrf_sweep: {line}")
                 else:
                     self.logger.warning(f"hackrf_sweep: {line}")
         except Exception as e:
