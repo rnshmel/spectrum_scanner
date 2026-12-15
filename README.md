@@ -1,6 +1,6 @@
 # SDR Survey and Analysis Suite
 
-*Version 2.0.1*
+*Version 2.1.0*
 
 A graphical Software Defined Radio (SDR) survey tool designed for long-duration RF monitoring and post-scan analysis.
 

@@ -19,7 +19,9 @@ class SpectrumFilters:
         sigma = (window_len - 1) / 6.0
         x = np.arange(-pad_size, pad_size + 1)
         kernel = np.exp(-0.5 * (x / sigma) ** 2)
-        kernel /= kernel.sum() 
+        kernel /= kernel.sum()
+        if np.issubdtype(data.dtype, np.floating):
+            kernel = kernel.astype(data.dtype, copy=False)
         return np.convolve(padded, kernel, mode='valid')
 
     @staticmethod
